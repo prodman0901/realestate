@@ -1,0 +1,6 @@
+# lead data may contain personal info (names, phones) – keep local / in the Sheet only
+lead-system/leads.csv
+lead-system/new_leads_*.csv
+lead-system/.synced_ids
+*.pdf
+__pycache__/

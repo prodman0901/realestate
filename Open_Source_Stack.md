@@ -1,0 +1,31 @@
+# Open-source research for the Shree Jalaram Vatika 2 lead system
+
+Constraint from you: **Claude Code + Google Sheets**. Every tool below is judged against that.
+"Verified" means I cloned and read the repo this session. Everything else is background knowledge; licenses and features may have changed, so check before adopting.
+
+## Reference repos (verified by reading the code)
+| Repo | License | What it really is | Fit |
+|---|---|---|---|
+| SarmadSalee/LeadEngine (v0.2.0) | MIT | Chrome extension and packages that collect *businesses* from Google Maps/Bing/Yelp/OSM, enrich emails from company sites, AI-score 0-100 and export to CRMs or **Google Sheets** (`packages/exporters/src/sheets.ts`) | B2B, wrong target (we need home buyers, not companies). Scraping maps/social conflicts with our "public, permitted only" rule. **Reuse ideas only**: score-with-reasons, dedup and checkpointing, the Sheets exporter pattern. |
+| Mehdi-Ks/leadscout-pipeline | MIT | Supabase + React app: define an ICP, discover companies via Google Places, AI-qualify against 1-3 custom signals (Cold/Warm/Hot), find LinkedIn decision-makers, Apollo enrichment | B2B again. **Reuse ideas**: ICP as data, Cold/Warm/Hot from matched signals, `icps` + `leads` schema. Skip LinkedIn/Apollo contact hunting (private-contact risk). |
+| "ultralytics/crawlee" | n/a | **Wrong link.** Crawlee is `apify/crawlee` (Apache-2.0). Ultralytics makes YOLO vision models. | |
+| n8n-io/n8n, twentyhq/twenty | not opened | see table below | |
+
+## Category verdicts
+| Function | Candidates | Verdict for us |
+|---|---|---|
+| Lead discovery | LeadEngine, LeadScout | **Don't adopt** (B2B). Our `lead-system/lead_engine.py` already parses intent, ICP, location and budget from B2C posts and dedups. Borrow the ideas above. |
+| Public web research | Crawlee (Apache-2.0), Scrapy (BSD-3) | **Not now.** Facebook, LinkedIn and Instagram prohibit scraping, and Marketplace/groups are login-walled. Legit machine sources: Reddit official API, Google Alerts/RSS for "flats Beltarodi / Wardha Road", portal enquiries sent to you. Everything else: Claude Code reads posts you open or paste. |
+| Workflow automation | n8n (fair-code Sustainable Use License; self-host free for internal use), Node-RED (Apache-2.0) | **Phase 2.** First use **Google Apps Script** (free, inside Sheets) for form-to-row, reminders, email/Calendar. n8n later for WhatsApp Cloud API flows; Node-RED is lighter but has fewer ready SaaS nodes. |
+| CRM | Twenty (AGPL-3.0 core), Frappe CRM (AGPL-3.0) | **Not yet.** Both need hosting and upkeep. Sheets handles the first ~100-200 leads. Revisit when follow-ups get messy. Zoho CRM free tier is the zero-ops alternative. |
+| Lead database | Supabase (Apache-2.0; hosted free tier pauses idle projects) | **Not yet.** Sheets is enough. Move when you need multi-user access, an API, or tens of thousands of rows. |
+| SEO research | Google Search Console, Bing Webmaster Tools, Google Keyword Planner/Trends, Ahrefs Webmaster Tools (free for your own verified site) | **Use the free official tools** plus Google autosuggest / "People also ask". I know no open-source SEO suite worth recommending, so I'm not naming one. |
+| Social content | Penpot (MPL-2.0), Inkscape, Kdenlive/Shotcut | Canva free tier is simpler and already in the plan. Claude Code drafts scripts and captions; assets come from brochure renders. |
+| AI classification | Ollama (MIT), LangChain (MIT) | **Skip.** Claude Code is the classifier and the rules in `lead_engine.py` are the cheap first pass. Ollama only if you later need free offline bulk tagging. |
+| Dashboard | Next.js (MIT), Tailwind (MIT) | **Skip** (you asked for no web app). Sheets dashboards cover it; Looker Studio (free) if you want charts. |
+
+## Adoption order
+1. Now: Claude Code + `lead_engine.py` + Google Sheet (+ Google Alerts, Reddit API if wanted).
+2. After ~30 leads: Google Apps Script for reminders and form intake.
+3. After first bookings: n8n for WhatsApp/automation; consider Twenty or Frappe CRM if Sheets strains.
+4. At scale: Supabase as the lead database.

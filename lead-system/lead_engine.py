@@ -110,6 +110,17 @@ def write_rows(path, rows, header=True):
         if new and header: w.writeheader()
         w.writerows(rows)
 
+def build_row(channel, url, handle, text, enquiry=False, content_ref="", phone="", consent=False, notes="", seq=1):
+    d = analyze(text); sc = score(d)
+    row = {c: "" for c in COLS}
+    row.update(lead_id=f"NGP{seq:04d}", date_found=str(dt.date.today()), source_type="Without content" if channel in WITHOUT else "With content",
+      channel=channel, source_url=url, handle_or_name=handle, content_ref=content_ref, post_text=text, intent_score=sc, intent=label(sc),
+      stage="Enquired" if enquiry else "Discovered", consent_to_contact="Y" if consent else "N", phone=phone if consent else "", notes=notes, **{k: d[k] for k in d})
+    row["genuine_buyer"] = "Y" if d["genuine_buyer"] else "N"
+    for k in ("asks_to_buy","funds_ready","asked_pricing","asked_visit"): row[k] = "Y" if d[k] else "N"
+    row["suggested_reply"] = reply(d, handle, enquiry)
+    return row
+
 def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("analyze"); s.add_argument("--text", required=True)
@@ -133,16 +144,9 @@ def main():
     # add
     if a.channel not in WITHOUT + WITH: sys.exit(f"channel must be one of: {WITHOUT+WITH}")
     if a.phone and not a.consent: print("WARNING: phone dropped (no consent flag)", file=sys.stderr); a.phone = ""
-    d = analyze(a.text); sc = score(d)
-    row = {c: "" for c in COLS}
-    row.update(lead_id=f"NGP{len(rows)+1:04d}", date_found=str(dt.date.today()), source_type="Without content" if a.channel in WITHOUT else "With content",
-      channel=a.channel, source_url=a.url, handle_or_name=a.handle, content_ref=a.content_ref, post_text=a.text, intent_score=sc, intent=label(sc),
-      stage="Enquired" if a.enquiry else "Discovered", consent_to_contact="Y" if a.consent else "N", phone=a.phone, notes=a.notes, **{k: d[k] for k in d})
-    row["genuine_buyer"] = "Y" if d["genuine_buyer"] else "N"
-    for k in ("asks_to_buy","funds_ready","asked_pricing","asked_visit"): row[k] = "Y" if d[k] else "N"
-    row["suggested_reply"] = reply(d, a.handle, a.enquiry)
+    row = build_row(a.channel, a.url, a.handle, a.text, a.enquiry, a.content_ref, a.phone, a.consent, a.notes, len(rows) + 1)
     dup = find_dup(row, rows)
     if dup and not a.force: print(json.dumps({"saved": False, "duplicate_of": dup[0], "reason": dup[1]})); return
     write_rows(LOG, [row], header=not os.path.exists(LOG) or os.path.getsize(LOG) == 0)
     print(json.dumps({"saved": True, **{k: row[k] for k in ("lead_id","source_type","icp","bhk","budget_lakh","location","timeline_days","genuine_buyer","intent_score","intent","stage","suggested_reply")}}, indent=1, ensure_ascii=False))
-main()
+if __name__ == "__main__": main()

@@ -110,6 +110,43 @@ def write_rows(path, rows, header=True):
         if new and header: w.writeheader()
         w.writerows(rows)
 
+# ---------- Engagement opportunities (Database A): public comments/questions, NOT leads ----------
+OPP_COLS = ["opp_id","date_found","platform","source_url","source_title","comment_text","engagement_type","intent_score","intent",
+            "location","bhk","suggested_response","status","notes"]
+ENG_RULES = [  # (type, score, regex) - English + Hinglish; highest matching score wins
+ ("Site visit request", 90, r"site visit|visit (kar|karna|possible|kab)|can (i|we) visit|\bbook(ing)?\b|appointment|kab (aa|mil)"),
+ ("Contact request", 80, r"\bcontact\b|number|whatsapp|call me|brochure|\bdetails\b|\bdm\b|inbox|sampark|संपर्क"),
+ ("Availability enquiry", 75, r"available|availability|possession|\bunits?\b|kitne (flat|unit)|ready to move"),
+ ("Price enquiry", 75, r"\bprice|\brate\b|kitna|kitne ka|\bcost\b|\bemi\b|\bloan\b|kimat|कीमत|किंमत|रेट|price kya|rate kya"),
+ ("Location enquiry", 70, r"location|kaha\b|kahan|where is|address|\bmap\b|कहाँ|कुठे"),
+ ("Area research", 45, r"which area|best area|good area|kaisa|kaise|worth|good place|buy or rent|rent or buy|suggest|recommend|compare|connectivity|safe\b|\?"),
+ ("Praise / low intent", 10, r"\bnice\b|great|\bwow\b|beautiful|awesome|superb|good project|congrat"),
+]
+SPAM = r"https?://|www\.|dm for|call us|contact us|\bwe (offer|provide|have)\b|subscribe|follow me"
+RESP = {
+ "Site visit request": "Happy to arrange a visit. I'm a channel partner for Shree Jalaram Vatika 2 (Beltarodi, Nagpur; MahaRERA %s). Message me and I'll share slots - I'll confirm unit availability with the builder first." % RERA,
+ "Contact request": "Sure - I'm a channel partner for Shree Jalaram Vatika 2, Beltarodi (MahaRERA %s). Message me and I'll send the brochure and plans." % RERA,
+ "Availability enquiry": "I'll confirm current availability with the builder before answering, so you get a correct answer. The project has 2 BHK and 3 BHK flats (Beltarodi, MahaRERA %s). Message me and I'll update you." % RERA,
+ "Price enquiry": "Pricing depends on unit and floor, and I only quote the builder's official sheet. The brochure payment plan is 15%% at booking, then stage-wise, plus GST/registration. I'm a channel partner for Shree Jalaram Vatika 2 (MahaRERA %s); message me and I'll share the official price once confirmed." % RERA,
+ "Location enquiry": "Shree Jalaram Vatika 2 is in Beltarodi on the Wardha Road side of Nagpur; the brochure map shows D-Mart, schools, hospitals, bus stand and railway station nearby. (I'm a channel partner, MahaRERA %s.)" % RERA,
+ "Area research": "It depends on your priorities (commute, budget, schools). Disclosure: I'm a channel partner for Shree Jalaram Vatika 2 in Beltarodi (2 and 3 BHK, MahaRERA %s). Happy to share its details, and do compare other projects too." % RERA,
+}
+def engagement(text):
+    t = (text or "").lower().strip()
+    if len(t) < 8 or re.search(SPAM, t): return "Ignore (spam/too short)", 0
+    best = ("Other", 5)
+    for name, sc, rx in ENG_RULES:
+        if re.search(rx, t) and sc > best[1]: best = (name, sc)
+    return best
+def opp_label(s): return "Very high" if s >= 85 else "High" if s >= 70 else "Medium" if s >= 40 else "Low"
+def opp_row(platform, url, title, text, seq):
+    typ, sc = engagement(text); a = analyze(text)
+    row = {c: "" for c in OPP_COLS}
+    row.update(opp_id=f"OPP{seq:05d}", date_found=str(dt.date.today()), platform=platform, source_url=url, source_title=title[:150],
+      comment_text=text[:500], engagement_type=typ, intent_score=sc, intent=opp_label(sc), location=a["location"], bhk=a["bhk"],
+      suggested_response=RESP.get(typ, ""), status="New")
+    return row
+
 def build_row(channel, url, handle, text, enquiry=False, content_ref="", phone="", consent=False, notes="", seq=1):
     d = analyze(text); sc = score(d)
     row = {c: "" for c in COLS}
@@ -128,10 +165,13 @@ def main():
     s.add_argument("--channel", required=True); s.add_argument("--url", default=""); s.add_argument("--handle", default="")
     s.add_argument("--text", required=True); s.add_argument("--content-ref", default=""); s.add_argument("--enquiry", action="store_true", help="person contacted us (stage Enquired)")
     s.add_argument("--phone", default=""); s.add_argument("--consent", action="store_true"); s.add_argument("--notes", default=""); s.add_argument("--force", action="store_true")
+    s = sub.add_parser("engage"); s.add_argument("--platform", required=True); s.add_argument("--url", default=""); s.add_argument("--title", default=""); s.add_argument("--text", required=True)
     sub.add_parser("export-new"); sub.add_parser("list")
     a = ap.parse_args()
     if a.cmd == "analyze":
         d = analyze(a.text); d["intent_score"] = score(d); d["intent"] = label(d["intent_score"]); print(json.dumps(d, indent=1)); return
+    if a.cmd == "engage":
+        print(json.dumps(opp_row(a.platform, a.url, a.title, a.text, 1), indent=1, ensure_ascii=False)); return
     rows = load()
     if a.cmd == "list":
         for r in rows: print(r["lead_id"], r["channel"], r["icp"], r["location"], r["intent"], r["stage"], r["handle_or_name"]); return

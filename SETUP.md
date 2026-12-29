@@ -54,3 +54,25 @@ Workflow: **Find opportunities (YouTube)** (daily; also run manually with `dry_r
 - **Referral partners** (loan consultants, designers, relocation): manual relationships, tracked in Leads with channel "Referral partner".
 
 The 30/25/20/15/10 effort split in the brief is a suggestion, not measured conversion data; review after ~30 real enquiries.
+
+---
+# Facebook + Instagram comments (your own accounts only)
+
+Job: **Find opportunities (Facebook + Instagram, own accounts)** (`pipeline/find_meta.py`, daily). Reads comments on the latest 25 posts of your Facebook Page and your linked Instagram business account, and writes qualifying ones to **Opportunities**. It cannot see other creators' content (Meta's API doesn't allow it). It needs content with comments to find anything.
+
+## One-time setup (Meta side; details drift, so check Meta's current docs)
+1. Instagram account must be **Business/Creator** and linked to a **Facebook Page** you admin.
+2. developers.facebook.com -> create an app (type Business) while logged in as the Page admin; keep it in development mode (you are the admin, so your own assets work without app review).
+3. Add permissions via Graph API Explorer: `pages_show_list`, `pages_read_engagement`, `pages_read_user_content` (Facebook comments) and `instagram_basic`, `instagram_manage_comments` (Instagram).
+4. Generate a user token -> exchange for a long-lived token -> get the **Page access token** (a Page token derived from a long-lived user token does not expire; confirm in the debugger).
+5. Find ids: Page id (`/me/accounts`), Instagram user id (`/{page-id}?fields=instagram_business_account`).
+
+## Repo secrets
+| Secret | Value |
+|---|---|
+| `META_ACCESS_TOKEN` | the Page access token |
+| `META_PAGE_ID` | Facebook Page id (omit to skip Facebook) |
+| `META_IG_USER_ID` | Instagram business account id (omit to skip Instagram) |
+(`GOOGLE_SERVICE_ACCOUNT_JSON` and `GOOGLE_SHEET_ID` as before.) Optional env `GRAPH_VERSION` if Meta retires `v21.0`.
+
+Run once with `dry_run=1`: the log prints counts and any API error code/message (never the token). Tested only against mocked responses so far.

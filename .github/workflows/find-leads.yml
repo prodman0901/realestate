@@ -1,7 +1,5 @@
-name: Find leads (Reddit)
+name: Find leads (Reddit) - manual only, disabled schedule
 on:
-  schedule:
-    - cron: "30 3 * * *"        # 09:00 IST daily
   workflow_dispatch:
     inputs:
       dry_run:

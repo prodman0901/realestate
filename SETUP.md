@@ -1,5 +1,7 @@
 # Setup: GitHub Actions -> Google Sheet (no Claude connection needed)
 
+> **Reddit is skipped for now.** `find-leads.yml` has its schedule removed (manual run only); you do NOT need the Reddit app or its two secrets. Required now: Google service account (section 1), `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SHEET_ID`, and `YOUTUBE_API_KEY` (see the YouTube section below).
+
 The job `.github/workflows/find-leads.yml` runs daily on GitHub's servers, reads public Reddit posts through Reddit's official API,
 scores them with `lead-system/lead_engine.py`, skips sellers/ads/duplicates, and appends rows to the **Leads** tab of your Sheet.
 Logs show counts only. Lead rows never go into this (public) repo.

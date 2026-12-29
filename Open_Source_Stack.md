@@ -29,3 +29,26 @@ Constraint from you: **Claude Code + Google Sheets**. Every tool below is judged
 2. After ~30 leads: Google Apps Script for reminders and form intake.
 3. After first bookings: n8n for WhatsApp/automation; consider Twenty or Frappe CRM if Sheets strains.
 4. At scale: Supabase as the lead database.
+
+---
+## Addendum: your 4-part repo list (licenses/features from background knowledge, not verified this session)
+
+**Blocker found:** this session cannot reach Reddit (`www.reddit.com` is blocked, and the environment tool refuses to add it). Reddit lead discovery needs either (a) you allow the host in your environment's network settings, or (b) running the tool on your own machine.
+
+| Tool | Verdict |
+|---|---|
+| PRAW | **Best fit now.** Official Reddit API wrapper; read public r/nagpur, r/IndianRealEstate-type posts. Needs a free Reddit API app (client id/secret) and Reddit's rate limits/terms. |
+| changedetection.io | **Useful, small.** Watches public pages (competitor project pages, portal listing pages) for price/availability changes. Self-host. |
+| RSS-Bridge | **Optional.** Turns permitted sites into feeds; Google Alerts RSS covers most of this already. Don't use it to bypass Facebook/Instagram restrictions. |
+| Scrapy / Crawlee / Playwright | **Only for permitted public pages.** Facebook, LinkedIn, Instagram and most property portals prohibit automated scraping. Playwright is already available here for checking pages. |
+| google-search-results-python | The library is open source, but it calls SerpApi, a paid service with a small free tier. Optional. |
+| Penpot, Shotcut | Fine for creatives/video. Olive is still early-stage; prefer Shotcut/Kdenlive. |
+| Mautic | Email/marketing automation, **not** social scheduling. Needs consent and hosting; later. |
+| Matomo | Website analytics, **not** SEO research; use Google Search Console for SEO. |
+| WordPress | Works, but a Google Site or single static page is enough for the enquiry page at first. |
+| Ollama, LangChain | Not needed; Claude Code does the classification. |
+| Twenty, Frappe CRM, Dittofeed | CRM/CDP: revisit after ~100 active leads. Dittofeed is messaging-oriented and overkill now. |
+| n8n, Node-RED | Phase 2, after Google Apps Script. |
+| Supabase, Metabase | Later. Metabase needs a real database; Looker Studio connects to Sheets directly. |
+
+**Trimmed shortlist for now:** PRAW, changedetection.io, Penpot or Canva, then n8n and Twenty once leads exist. Not Scrapy/Crawlee/Ollama/Supabase yet.

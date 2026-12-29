@@ -24,6 +24,11 @@ def candidates():
             time.sleep(1)
 
 def main():
+    if not os.environ.get("REDDIT_CLIENT_ID"):
+        print("reddit: credentials not set -> source marked 'Not configured'")
+        if not DRY and os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON"):
+            import sheet, lead_engine as _E; sheet.record_status(sheet.open_tab("Opportunities", E.OPP_COLS), "Reddit", "Not configured", note="Skipped by choice / no API app")
+        return
     stats = {"scanned": 0, "not_buyer": 0, "no_nagpur": 0, "low_intent": 0, "duplicate": 0, "added": 0, "opportunities": 0}
     rows_new = []
     ws = ws_o = None; opps = []; opp_seen = set(); opp_n = 0
@@ -48,6 +53,7 @@ def main():
         rows_new.append(row); stats["added"] += 1
     if rows_new and not DRY: sheet.append(ws, E.COLS, rows_new)
     if opps and not DRY: sheet.append(ws_o, E.OPP_COLS, opps)
+    if not DRY: sheet.record_status(ws, "Reddit", "Active", stats["scanned"], stats["added"] + stats["opportunities"])
     print(("DRY RUN " if DRY else "") + "reddit run:", stats)   # counts only: no personal data in logs
 
 main()

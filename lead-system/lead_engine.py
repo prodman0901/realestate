@@ -38,7 +38,7 @@ def detect_timeline(t):
     return ""
 
 def detect_icp(t):
-    if re.search(OUTSIDE, t) and re.search(r"nri|living in|work(ing)? in|based in|settled|staying in|from nagpur|native|abroad|relocat", t): return "Nagpur-origin outstation"
+    if re.search(OUTSIDE, t) and re.search(r"nri|\blive in|\blives in|living in|work(ing)? in|based in|settled|staying in|from nagpur|native|abroad|relocat|my parents", t): return "Nagpur-origin outstation"
     if re.search(r"invest|rental yield|roi\b|resale|appreciation", t): return "Investor"
     if re.search(r"upgrade|bigger|more space|growing family|currently (in|live in|living in) (a )?[12]\s*bhk|joint family", t): return "Family upgrader"
     if re.search(r"first (home|flat|house|time)|newly married|just married|\bcouple\b|starting a family|first-time", t): return "First-time buyer"
@@ -111,8 +111,8 @@ def write_rows(path, rows, header=True):
         w.writerows(rows)
 
 # ---------- Engagement opportunities (Database A): public comments/questions, NOT leads ----------
-OPP_COLS = ["opp_id","date_found","platform","source_url","source_title","comment_text","engagement_type","intent_score","intent",
-            "location","bhk","suggested_response","status","notes"]
+OPP_COLS = ["opp_id","date_found","platform","source_url","source_title","comment_text","engagement_type","icp","intent_score","intent",
+            "stated_requirements","location","bhk","suggested_response","status","notes"]
 ENG_RULES = [  # (type, score, regex) - English + Hinglish; highest matching score wins
  ("Site visit request", 90, r"site visit|visit (kar|karna|possible|kab)|can (i|we) visit|\bbook(ing)?\b|appointment|kab (aa|mil)"),
  ("Contact request", 80, r"\bcontact\b|number|whatsapp|call me|brochure|\bdetails\b|\bdm\b|inbox|sampark|संपर्क"),
@@ -138,13 +138,25 @@ def engagement(text):
     for name, sc, rx in ENG_RULES:
         if re.search(rx, t) and sc > best[1]: best = (name, sc)
     return best
-def opp_label(s): return "Very high" if s >= 85 else "High" if s >= 70 else "Medium" if s >= 40 else "Low"
+PROPERTY_WORDS = r"flat|apartment|bhk|property|house|home|nagpur|rent|buy|loan|builder|rera|sq ?ft|plot|real estate|society|beltarodi|besa|wardha|manish nagar|somalwada"
+def opp_label(s, typ="", text=""):
+    """High/Medium/Low/Irrelevant (+ 'Very high' for visit/booking). Irrelevant = spam, too short, or no property context."""
+    if typ.startswith("Ignore"): return "Irrelevant"
+    if typ == "Other" and not re.search(PROPERTY_WORDS, (text or "").lower()): return "Irrelevant"
+    return "Very high" if s >= 85 else "High" if s >= 70 else "Medium" if s >= 40 else "Low"
+def stated_requirements(a):
+    """Only what the person explicitly wrote. Never inferred."""
+    parts = []
+    if a["bhk"]: parts.append(f"{a['bhk']} BHK")
+    if a["budget_lakh"] != "": parts.append(f"budget ~{a['budget_lakh']}L")
+    if a["timeline_days"] != "": parts.append(f"timeline ~{a['timeline_days']} days")
+    return "; ".join(parts)
 def opp_row(platform, url, title, text, seq):
     typ, sc = engagement(text); a = analyze(text)
     row = {c: "" for c in OPP_COLS}
     row.update(opp_id=f"OPP{seq:05d}", date_found=str(dt.date.today()), platform=platform, source_url=url, source_title=title[:150],
-      comment_text=text[:500], engagement_type=typ, intent_score=sc, intent=opp_label(sc), location=a["location"], bhk=a["bhk"],
-      suggested_response=RESP.get(typ, ""), status="New")
+      comment_text=text[:500], engagement_type=typ, icp=detect_icp(text.lower()), intent_score=sc, intent=opp_label(sc, typ, text),
+      stated_requirements=stated_requirements(a), location=a["location"], bhk=a["bhk"], suggested_response=RESP.get(typ, ""), status="New")
     return row
 
 def build_row(channel, url, handle, text, enquiry=False, content_ref="", phone="", consent=False, notes="", seq=1):

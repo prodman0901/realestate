@@ -22,3 +22,20 @@ def append(ws, cols, rows):
     ws.append_rows([[r[c] for c in cols] for r in rows], value_input_option="RAW")
 
 def open_leads_tab(cols): return open_tab("Leads", cols)
+
+# ---- Source status tab: shows which sources are live, unconfigured, manual-only or blocked ----
+STATUS_COLS = ["source", "access", "status", "last_run_utc", "scanned", "added", "note"]
+
+def record_status(ws_any, source, status, scanned="", added="", note=""):
+    import datetime as dt
+    from sources import REGISTRY
+    sh = ws_any.spreadsheet
+    try: ws = sh.worksheet("Source_Status")
+    except gspread.WorksheetNotFound: ws = sh.add_worksheet("Source_Status", rows=50, cols=len(STATUS_COLS))
+    if not ws.row_values(1): ws.update(range_name="A1", values=[STATUS_COLS])
+    rows = ws.get_all_records(default_blank=""); have = {r["source"]: i + 2 for i, r in enumerate(rows)}
+    missing = [[s, a, st, "", "", "", n] for s, a, st, n in REGISTRY if s not in have]
+    if missing: ws.append_rows(missing, value_input_option="RAW"); rows = ws.get_all_records(default_blank=""); have = {r["source"]: i + 2 for i, r in enumerate(rows)}
+    if source in have:
+        r = have[source]; stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M")
+        ws.update(range_name=f"C{r}:G{r}", values=[[status, stamp, scanned, added, note]], value_input_option="RAW")

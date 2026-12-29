@@ -4,3 +4,6 @@ lead-system/new_leads_*.csv
 lead-system/.synced_ids
 *.pdf
 __pycache__/
+.env
+import_output/
+insights_*.md

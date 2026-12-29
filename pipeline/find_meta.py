@@ -37,18 +37,26 @@ def sources():
     if os.environ.get("META_IG_USER_ID"): yield from fetch_ig(os.environ["META_IG_USER_ID"])
 
 def run(gen, existing, seq):
+    by = {}
     stats = {"comments": 0, "kept": 0, "duplicate": 0, "low_or_spam": 0, "old": 0}
     new, cutoff = [], (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=MAX_AGE_DAYS)).strftime("%Y-%m-%dT%H:%M:%S")
     for platform, url, title, text, when in gen:
-        stats["comments"] += 1
+        stats["comments"] += 1; by[platform] = by.get(platform, 0) + 1
         if when and when[:19] < cutoff: stats["old"] += 1; continue
         if url in existing: stats["duplicate"] += 1; continue
         row = E.opp_row(platform, url, title, text, seq + len(new) + 1)
         if int(row["intent_score"]) < MIN_OPP: stats["low_or_spam"] += 1; continue
         existing.add(url); new.append(row); stats["kept"] += 1
+    stats['by'] = by
     return new, stats
 
 def main():
+    if not os.environ.get("META_ACCESS_TOKEN"):
+        print("meta: META_ACCESS_TOKEN not set -> sources marked 'Not configured'")
+        if not DRY and os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON"):
+            import sheet; ws0 = sheet.open_tab("Opportunities", E.OPP_COLS)
+            for s in ("Instagram - own account", "Facebook Page - own"): sheet.record_status(ws0, s, "Not configured", note="Add Meta token/ids")
+        return
     existing, seq, ws = set(), 0, None
     if not DRY:
         import sheet
@@ -56,6 +64,11 @@ def main():
         existing = {r["source_url"] for r in rows}; seq = len(rows)
     new, stats = run(sources(), existing, seq)
     if new and not DRY: sheet.append(ws, E.OPP_COLS, new)
+    if not DRY:
+        kept = {}
+        for r in new: kept[r["platform"]] = kept.get(r["platform"], 0) + 1
+        for plat, src, env in (("Instagram", "Instagram - own account", "META_IG_USER_ID"), ("Facebook", "Facebook Page - own", "META_PAGE_ID")):
+            if os.environ.get(env): sheet.record_status(ws, src, "Active", stats["by"].get(plat, 0), kept.get(plat, 0))
     print(("DRY RUN " if DRY else "") + "meta run:", stats)
 
 if __name__ == "__main__": main()

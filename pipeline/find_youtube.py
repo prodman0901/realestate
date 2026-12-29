@@ -30,6 +30,11 @@ def videos():
     return vids
 
 def main():
+    if not os.environ.get("YOUTUBE_API_KEY"):
+        print("youtube: YOUTUBE_API_KEY not set -> source marked 'Not configured'")
+        if not DRY and os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON"):
+            import sheet; sheet.record_status(sheet.open_tab("Opportunities", E.OPP_COLS), "YouTube", "Not configured", note="Add YOUTUBE_API_KEY secret")
+        return
     stats = {"videos": 0, "comments": 0, "kept": 0, "duplicate": 0, "low_or_spam": 0}
     ws = None; existing = set(); seq = 0
     if not DRY:
@@ -51,6 +56,7 @@ def main():
             existing.add(url); new.append(row); stats["kept"] += 1
         time.sleep(0.3)
     if new and not DRY: sheet.append(ws, E.OPP_COLS, new)
+    if not DRY: sheet.record_status(ws, "YouTube", "Active", stats["comments"], stats["kept"])
     print(("DRY RUN " if DRY else "") + "youtube run:", stats)
 
 main()

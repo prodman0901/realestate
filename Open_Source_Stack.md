@@ -52,3 +52,12 @@ Constraint from you: **Claude Code + Google Sheets**. Every tool below is judged
 | Supabase, Metabase | Later. Metabase needs a real database; Looker Studio connects to Sheets directly. |
 
 **Trimmed shortlist for now:** PRAW, changedetection.io, Penpot or Canva, then n8n and Twenty once leads exist. Not Scrapy/Crawlee/Ollama/Supabase yet.
+
+---
+## Audit of the Instagram/Facebook collector proposal (read from the repos, Dec 2026)
+| Repo | License / activity | What it really does | Verdict |
+|---|---|---|---|
+| instaloader/instaloader | MIT, committed Dec 2026 | Downloads public profile posts/metadata. Its own docs say **hashtags, locations and feed require login**; frequent 429 rate limits | Anonymous keyword discovery is not possible; with a login it is automated scraping on a real account (ban risk). Test with `poc-instaloader.yml` before building on it. |
+| UncleSocks/FBIntelPy | MIT, last commit May 2026 | A desktop GUI that **generates Facebook search URLs** (clipboard -> you paste in a logged-in browser). Built for OSINT/people-tracing CTFs; the README says some filters stopped working in 2025 | **Not a collector.** It retrieves nothing and cannot run headless in an automated pipeline. Not adopted. |
+| obris-dev/openmagpie | Apache-2.0, active | Self-hosted keyword monitoring with LLM relevance scoring. Reddit, Hacker News, RSS available; X/YouTube via unofficial cookie route; **Facebook, Instagram, TikTok listed as "next"**; anonymous telemetry on by default | Good engine pattern for Reddit/RSS/YouTube, but **no IG/FB connectors exist**, and it needs hosting + an LLM. Our rule-based classifier already covers the scoring need; revisit only for the Reddit/RSS side. |
+Conclusion: the proposed stack cannot automatically find other people's Instagram/Facebook buyer posts from a zero-login, zero-cost setup. The proposal itself says the same. No IG/FB coverage is claimed until `poc-instaloader.yml` (or the opt-in Apify job) returns real public data.

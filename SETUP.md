@@ -76,3 +76,14 @@ Job: **Find opportunities (Facebook + Instagram, own accounts)** (`pipeline/find
 (`GOOGLE_SERVICE_ACCOUNT_JSON` and `GOOGLE_SHEET_ID` as before.) Optional env `GRAPH_VERSION` if Meta retires `v21.0`.
 
 Run once with `dry_run=1`: the log prints counts and any API error code/message (never the token). Tested only against mocked responses so far.
+
+---
+# Instagram / Facebook comments from other people's PUBLIC posts (opt-in, unofficial)
+
+Workflow **Find opportunities (Instagram/Facebook public posts, unofficial scraper)** runs Apify actors (third-party scrapers) on public posts, with no login or cookies. Be aware:
+- It is **outside Meta's official API and against Meta's terms**. Apify makes the requests, not your accounts, but actors can break, get blocked, or return partial data.
+- It stores **comment text + link only**; scraper username fields are never read or saved. Output goes to **Opportunities** (never straight to Leads). Replies are posted manually; no DMs.
+- Apify bills per result with a small free monthly credit; check current pricing before raising `COMMENTS_PER_POST`/`MAX_POSTS`.
+
+Setup: apify.com account -> Settings -> API token -> repo secret `APIFY_TOKEN`. Post discovery: Instagram hashtags (`INSTAGRAM_HASHTAGS`) and/or URLs you add to `targets/instagram_posts.txt` and `targets/facebook_posts.txt`.
+Actor names: `apify~instagram-comment-scraper` (confirmed, input `directUrls` + `resultsLimit`); the hashtag and Facebook actor ids are from memory: confirm them on the Apify Store (override via env). Always run with `dry_run=1` first (default).

@@ -17,7 +17,8 @@ CSV import ──┘  classify -> ICP -> intent       └─> Source_Status tab 
 | YouTube comments | Automated, official API (needs key) |
 | Reddit | Automated via PRAW (needs API app; currently skipped) |
 | Instagram / Facebook **own** account | Automated via Graph API (needs token; only your own content) |
-| Instagram others' posts, Facebook public groups | **Blocked**: no permitted API; manual CSV import only |
+| Instagram / Facebook **public posts by others** | **Opt-in, unofficial** third-party scraper (Apify); breaks Meta terms; text + link only, no usernames, no login |
+| Facebook groups | **Not scraped** (login-walled): screenshots / manual CSV import |
 | Telegram, Quora, referrals | **Manual import only** |
 The Source_Status tab shows this live; unconfigured sources say "Not configured", never "monitoring".
 

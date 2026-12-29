@@ -1,0 +1,1 @@
+# One public Facebook post URL per line (public Pages/posts only; no login)

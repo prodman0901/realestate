@@ -1,0 +1,23 @@
+name: Find opportunities (Instagram/Facebook public posts, unofficial scraper)
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "1 = don't write to the Sheet"
+        default: "1"
+permissions:
+  contents: read
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install gspread google-auth
+      - run: python pipeline/find_apify.py
+        env:
+          DRY_RUN: ${{ github.event.inputs.dry_run || '1' }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}

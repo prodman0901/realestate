@@ -7,3 +7,8 @@ __pycache__/
 .env
 import_output/
 insights_*.md
+
+# discovery output (contains public posts + profile names): never commit
+leads.db
+leads_export.csv
+*.db

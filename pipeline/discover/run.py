@@ -35,7 +35,7 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true", help="classify and print counts, don't write DB/notify")
     args = ap.parse_args(argv)
     maxq = int(os.environ.get("MAX_QUERIES", "12")); provs = [p for p in os.environ.get("PROVIDERS", "google_cse,duckduckgo").split(",") if p]
-    c = store.connect(args.db); started = dt.datetime.utcnow().isoformat(timespec="seconds")
+    c = store.connect(args.db); started = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds")
     qs = queries.slice_for_run(store.run_index(c), maxq)
     st = {"queries": 0, "results": 0, "not_post": 0, "seen": 0, "duplicate": 0, "irrelevant": 0, "new": 0, "Hot": 0, "Warm": 0, "Cold": 0, "api_calls": 0}
     provider_status = {}; new_rows = []; ai = {}

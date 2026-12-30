@@ -19,7 +19,7 @@ def _hash(t): return hashlib.sha1(" ".join(_norm(t).split()).encode()).hexdigest
 def _words(t): return set(re.findall(r"[a-z0-9]{3,}", _norm(t)))
 
 def is_seen(c, url): return c.execute("SELECT 1 FROM seen WHERE url=?", (url,)).fetchone() is not None
-def mark_seen(c, url): c.execute("INSERT OR IGNORE INTO seen VALUES(?,?)", (url, dt.datetime.utcnow().isoformat(timespec="seconds")))
+def mark_seen(c, url): c.execute("INSERT OR IGNORE INTO seen VALUES(?,?)", (url, dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds")))
 
 def duplicate_reason(c, cand):
     if c.execute("SELECT 1 FROM leads WHERE url=?", (cand["url"],)).fetchone(): return "same_url"
@@ -33,7 +33,7 @@ def duplicate_reason(c, cand):
 
 def save_lead(c, cand, q):
     c.execute("INSERT INTO leads(url,text_hash,found_at,name,platform,post_date,text,location,requirement,kind,budget,score,category,reply,keyword,method) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-      (cand["url"], _hash(cand["text"]), dt.datetime.utcnow().isoformat(timespec="seconds"), cand["name"], cand["platform"], cand["post_date"], cand["text"],
+      (cand["url"], _hash(cand["text"]), dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds"), cand["name"], cand["platform"], cand["post_date"], cand["text"],
        q["location"], q["requirement"], q["kind"], q["budget"], q["score"], q["category"], q["reply"], cand["keyword"], q["method"]))
 
 def bump_keyword(c, kw, queries=0, results=0, new=0, cat=""):
@@ -43,7 +43,7 @@ def bump_keyword(c, kw, queries=0, results=0, new=0, cat=""):
 
 def log_run(c, provider, status, queries, results, new, api_calls, note=""):
     c.execute("INSERT INTO runs(ts,provider,status,queries,results,new_leads,api_calls,note) VALUES(?,?,?,?,?,?,?,?)",
-              (dt.datetime.utcnow().isoformat(timespec="seconds"), provider, status, queries, results, new, api_calls, note)); c.commit()
+              (dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds"), provider, status, queries, results, new, api_calls, note)); c.commit()
 
 def export_csv(c, path, only_new_since=None):
     q = "SELECT * FROM leads" + (" WHERE found_at>=?" if only_new_since else "") + " ORDER BY score DESC, found_at DESC"

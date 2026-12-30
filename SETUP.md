@@ -87,3 +87,11 @@ Workflow **Find opportunities (Instagram/Facebook public posts, unofficial scrap
 
 Setup: apify.com account -> Settings -> API token -> repo secret `APIFY_TOKEN`. Post discovery: Instagram hashtags (`INSTAGRAM_HASHTAGS`) and/or URLs you add to `targets/instagram_posts.txt` and `targets/facebook_posts.txt`.
 Actor names: `apify~instagram-comment-scraper` (confirmed, input `directUrls` + `resultsLimit`); the hashtag and Facebook actor ids are from memory: confirm them on the Apify Store (override via env). Always run with `dry_run=1` first (default).
+
+
+---
+# Search-engine discovery: setup (all free)
+1. **Google search key** (the one thing that makes it work): https://programmablesearch.google.com -> Add -> "Search the entire web" -> copy the **Search engine ID** (= `GOOGLE_CSE_CX`). In https://console.cloud.google.com enable **Custom Search API**, then Credentials -> API key (= `GOOGLE_CSE_KEY`). Free quota ~100 queries/day. (If Google no longer offers the API to your account, discovery cannot scan; the run will say `not_configured`/`blocked`.)
+2. **Telegram**: message @BotFather -> `/newbot` -> token (`TELEGRAM_BOT_TOKEN`). Send your bot any message, open `https://api.telegram.org/bot<TOKEN>/getUpdates`, copy `chat.id` (`TELEGRAM_CHAT_ID`).
+3. Repo -> Settings -> Secrets and variables -> Actions -> New repository secret: `GOOGLE_CSE_KEY`, `GOOGLE_CSE_CX`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. Optional: `GEMINI_API_KEY` (AI refinement), `GOOGLE_SERVICE_ACCOUNT_JSON` + `GOOGLE_SHEET_ID` (Sheet export).
+4. Actions -> "Discover leads..." -> Run workflow with `dry_run = 1`, read the counts, then run with `0`. After that it runs every 3 hours by itself. (GitHub pauses schedules after 60 days of no repo activity.)

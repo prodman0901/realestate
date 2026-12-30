@@ -1,0 +1,46 @@
+name: "Discover leads (Instagram + Facebook public posts via search engines)"
+on:
+  schedule:
+    - cron: "17 */3 * * *"      # every 3 hours
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "1 = classify and print counts only"
+        default: "0"
+permissions:
+  contents: read
+concurrency:
+  group: discover-leads
+  cancel-in-progress: false
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install gspread google-auth
+      - run: python tests/test_discover.py > /dev/null       # fail fast if the code is broken
+      - name: Restore lead database (dedup memory)
+        uses: actions/cache/restore@v4
+        with:
+          path: leads.db
+          key: leads-db-${{ github.run_id }}
+          restore-keys: leads-db-
+      - name: Run discovery (logs show counts only)
+        run: python -m pipeline.discover.run ${{ github.event.inputs.dry_run == '1' && '--dry-run' || '' }}
+        env:
+          GOOGLE_CSE_KEY: ${{ secrets.GOOGLE_CSE_KEY }}
+          GOOGLE_CSE_CX: ${{ secrets.GOOGLE_CSE_CX }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+      - name: Save lead database
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: leads.db
+          key: leads-db-${{ github.run_id }}

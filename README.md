@@ -46,3 +46,19 @@ Extension points: `pipeline/sheet.py` is the only storage module (swap for Supab
 
 ## Layout
 `lead-system/lead_engine.py` classifier + CLI · `pipeline/` source jobs, importers, insights · `tools/build_template.py` dashboard template · `.github/workflows/` daily jobs · `Project_Knowledge_Base.md` brochure facts (source of truth).
+
+
+---
+## Search-engine discovery (Instagram + Facebook public posts)  `pipeline/discover/`
+Finds people publicly posting that they need a flat/house (buy or rent) in Nagpur, **without logging in to Instagram/Facebook**, by searching what Google has indexed (`site:instagram.com` / `site:facebook.com`). Runs every 3 hours via `.github/workflows/discover-leads.yml`.
+
+Flow: rotating keyword queries -> search -> keep only public post URLs -> dedup (URL, same text, 80% similar text) -> classify Hot/Warm/Cold/Irrelevant with a 0-100 score (rules, optional Gemini) -> SQLite (`leads.db`, kept in the Actions cache) -> `leads_export.csv` -> Telegram for each new Hot lead -> optional Google Sheet tab `Discovery`.
+
+**Honest limits**
+- Search engines index only a **small, random slice** of Instagram/Facebook. Expect a trickle of leads, not full coverage. Private groups and anything behind login are never reachable.
+- Google Programmable Search (official, free ~100 queries/day) is the dependable provider. DuckDuckGo is best-effort; if it returns a CAPTCHA it is reported as `blocked` and skipped, never bypassed. A run where nothing was scanned says so.
+- Names come only from the public result title; nothing is invented, no contact details are collected.
+- Rent/flatmate posts are tagged `kind=rent` (not the Jalaram Vatika product); keep or ignore them.
+- Logs show counts only. **Keep this repo private** if you can: leads live in the Actions cache (not committed), and no artifact is uploaded.
+
+Test everything offline: `python3 tests/test_discover.py`. Dry run: `python -m pipeline.discover.run --dry-run`.
